@@ -1,0 +1,5 @@
+Django
+yfinance
+pandas
+ta
+growwapi

@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Top 10 Intraday Scanner</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      background: #07101d;
+      color: #e5edf7;
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+    header {
+      background: #0c1728;
+      border-bottom: 1px solid #203047;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    main {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 22px 18px 40px;
+    }
+    a { color: inherit; text-decoration: none; }
+    .logo { font-size: 18px; font-weight: 900; color: #38bdf8; }
+    .logo span { color: #f59e0b; }
+    .nav-link {
+      color: #94a3b8;
+      border: 1px solid #203047;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .hero {
+      background: #0c1728;
+      border: 1px solid #203047;
+      border-radius: 8px;
+      padding: 18px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .hero h1 {
+      font-size: 26px;
+      line-height: 1.15;
+      color: #f8fafc;
+      margin-bottom: 8px;
+    }
+    .hero p {
+      color: #94a3b8;
+      font-size: 14px;
+      line-height: 1.55;
+      max-width: 760px;
+    }
+    .scan-meta {
+      background: #07101d;
+      border: 1px solid #17263b;
+      border-radius: 8px;
+      padding: 12px;
+      min-width: 210px;
+      color: #94a3b8;
+      font-size: 13px;
+    }
+    .scan-meta strong { color: #e5edf7; }
+    .interval-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 16px;
+      overflow-x: auto;
+    }
+    .mode-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      overflow-x: auto;
+    }
+    .interval-tab,
+    .mode-tab {
+      border: 1px solid #203047;
+      background: #0c1728;
+      color: #94a3b8;
+      border-radius: 8px;
+      padding: 9px 13px;
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .mode-tab {
+      padding: 11px 14px;
+      font-size: 14px;
+    }
+    .interval-tab.active,
+    .mode-tab.active {
+      background: #38bdf8;
+      border-color: #38bdf8;
+      color: #06111f;
+    }
+    .stock-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .stock-card {
+      background: #0c1728;
+      border: 1px solid #203047;
+      border-radius: 8px;
+      padding: 14px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.20);
+    }
+    .stock-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid #17263b;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+    }
+    .rank {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #07101d;
+      border: 1px solid #17263b;
+      color: #38bdf8;
+      font-weight: 900;
+      margin-right: 8px;
+    }
+    .stock-title {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+    }
+    .symbol { font-size: 19px; font-weight: 900; color: #f8fafc; }
+    .price { color: #94a3b8; font-size: 13px; margin-top: 3px; }
+    .signal {
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 900;
+      min-width: 82px;
+      text-align: center;
+    }
+    .signal.buy { background: #052e16; color: #4ade80; border: 1px solid #166534; }
+    .signal.sell { background: #2d0a0a; color: #f87171; border: 1px solid #7f1d1d; }
+    .signal.avoid { background: #271f07; color: #fbbf24; border: 1px solid #854d0e; }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .metric {
+      background: #07101d;
+      border: 1px solid #17263b;
+      border-radius: 8px;
+      padding: 10px;
+      min-height: 64px;
+    }
+    .metric-label {
+      color: #64748b;
+      text-transform: uppercase;
+      font-size: 10px;
+      font-weight: 800;
+      margin-bottom: 5px;
+    }
+    .metric-value {
+      color: #e5edf7;
+      font-size: 15px;
+      font-weight: 900;
+      overflow-wrap: anywhere;
+    }
+    .up { color: #22c55e; }
+    .down { color: #ef4444; }
+    .trade-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .trade-box {
+      background: #07101d;
+      border: 1px solid #17263b;
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .trade-box strong {
+      display: block;
+      color: #64748b;
+      font-size: 10px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .reason {
+      background: #07101d;
+      border-left: 3px solid #38bdf8;
+      border-radius: 0 8px 8px 0;
+      color: #cbd5e1;
+      padding: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .reason-codes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 9px;
+    }
+    .reason-code {
+      border: 1px solid #203047;
+      background: #07101d;
+      color: #94a3b8;
+      border-radius: 8px;
+      padding: 5px 7px;
+      font-size: 10px;
+      font-weight: 900;
+    }
+    .empty {
+      background: #0c1728;
+      border: 1px solid #203047;
+      border-radius: 8px;
+      padding: 32px;
+      color: #94a3b8;
+      text-align: center;
+    }
+    .note {
+      margin-top: 16px;
+      color: #64748b;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .scan-live-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #0c1728;
+      border: 1px solid #203047;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+      color: #94a3b8;
+      font-size: 13px;
+    }
+    .scan-live-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .scan-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.12);
+    }
+    .scan-live-row button {
+      background: transparent;
+      color: #38bdf8;
+      border: 1px solid #203047;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    @media (max-width: 900px) {
+      .hero { flex-direction: column; }
+      .scan-meta { width: 100%; }
+      .stock-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      header { padding: 12px 14px; }
+      main { padding: 18px 12px 32px; }
+      .stock-head { flex-direction: column; }
+      .metrics { grid-template-columns: 1fr 1fr; }
+      .trade-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="logo">Savvy<span>TechLab</span></div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <a class="nav-link" href="/signal/">Single Stock Chart</a>
+    <a class="nav-link" href="/fno/">F&O</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div>
+      <h1>{{ scanner_title }}</h1>
+      <p>{{ scanner_description }}</p>
+    </div>
+    <div class="scan-meta">
+      <div>Interval: <strong>{{ selected_interval }} min</strong></div>
+      <div>Scanned: <strong>{{ scanned_count }}</strong> stocks</div>
+      <div>Skipped/Error: <strong>{{ errors }}</strong></div>
+    </div>
+  </section>
+
+  <div class="mode-tabs">
+    <a class="mode-tab {% if scanner_mode == 'top' %}active{% endif %}" href="?mode=top&interval={{ selected_interval }}">Top 10 Scanner</a>
+    <a class="mode-tab {% if scanner_mode == 'return20' %}active{% endif %}" href="?mode=return20&interval={{ selected_interval }}">Expected Move</a>
+  </div>
+
+  <div class="interval-tabs">
+    <a class="interval-tab {% if selected_interval == '1' %}active{% endif %}" href="?mode={{ scanner_mode }}&interval=1">1 min</a>
+    <a class="interval-tab {% if selected_interval == '3' %}active{% endif %}" href="?mode={{ scanner_mode }}&interval=3">3 min</a>
+    <a class="interval-tab {% if selected_interval == '5' %}active{% endif %}" href="?mode={{ scanner_mode }}&interval=5">5 min</a>
+    <a class="interval-tab {% if selected_interval == '10' %}active{% endif %}" href="?mode={{ scanner_mode }}&interval=10">10 min</a>
+    <a class="interval-tab {% if selected_interval == '15' %}active{% endif %}" href="?mode={{ scanner_mode }}&interval=15">15 min</a>
+    <a class="interval-tab {% if selected_interval == '20' %}active{% endif %}" href="?mode={{ scanner_mode }}&interval=20">20 min</a>
+  </div>
+
+  <div class="scan-live-row">
+    <div class="scan-live-status">
+      <span class="scan-dot"></span>
+      <strong style="color:#cbd5e1">Scanner analysis chal raha hai</strong>
+      <span>Auto-refresh: <strong style="color:#38bdf8" id="scan-countdown">60</strong>s</span>
+    </div>
+    <button type="button" onclick="refreshScanner()">Abhi Refresh</button>
+  </div>
+
+  {% if top_stocks %}
+  <section class="stock-grid">
+    {% for stock in top_stocks %}
+    <article class="stock-card">
+      <div class="stock-head">
+        <div class="stock-title">
+          <span class="rank">{{ forloop.counter }}</span>
+          <div>
+            <div class="symbol">{{ stock.symbol }}</div>
+            <div class="price">
+              Rs. {{ stock.price }} | Confidence {{ stock.confidence|upper }} |
+              P(Target) {% widthratio stock.prob_hit_target 1 100 %}% | Expected {{ stock.expected_move_bps }} bps
+            </div>
+          </div>
+        </div>
+        <div class="signal {{ stock.signal_class }}">{{ stock.signal }}</div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-label">Intraday</div>
+          <div class="metric-value {% if stock.intraday_return >= 0 %}up{% else %}down{% endif %}">
+            {{ stock.intraday_return }}%
+          </div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Candle</div>
+          <div class="metric-value {% if stock.candle_return >= 0 %}up{% else %}down{% endif %}">
+            {{ stock.candle_return }}%
+          </div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Vol Z</div>
+          <div class="metric-value">{{ stock.volume_zscore }}</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Rel Volume</div>
+          <div class="metric-value">{{ stock.relative_volume }}x</div>
+        </div>
+      </div>
+
+      {% if stock.target and stock.stop_loss %}
+      <div class="trade-row">
+        <div class="trade-box"><strong>Target</strong><span class="up">Rs. {{ stock.target }}</span></div>
+        <div class="trade-box"><strong>Target 2</strong><span class="up">Rs. {{ stock.target2 }}</span></div>
+        <div class="trade-box"><strong>Stop Loss</strong><span class="down">Rs. {{ stock.stop_loss }}</span></div>
+      </div>
+      {% endif %}
+
+      <div class="reason">{{ stock.reason }}</div>
+      <div class="reason-codes">
+        {% for code in stock.reason_codes %}
+        <span class="reason-code">{{ code }}</span>
+        {% endfor %}
+      </div>
+    </article>
+    {% endfor %}
+  </section>
+  {% else %}
+    <div class="empty">Abhi high-confidence top stocks data nahi mila. Market open ke baad refresh karein.</div>
+  {% endif %}
+
+  <p class="note">
+    Note: Ye scanner educational/analysis purpose ke liye hai. 20% Return Potential ka matlab guarantee nahi hai.
+    Actual trade se pehle risk, liquidity, news impact aur stop loss zaroor check karein.
+  </p>
+</main>
+<script>
+  let scanCountdown = 60;
+  function refreshScanner(){
+    const url = new URL(window.location.href);
+    url.searchParams.set("_", Date.now());
+    window.location.href = url.toString();
+  }
+  setInterval(() => {
+    scanCountdown -= 1;
+    const el = document.getElementById("scan-countdown");
+    if(el) el.textContent = scanCountdown;
+    if(scanCountdown <= 0) refreshScanner();
+  }, 1000);
+</script>
+</body>
+</html>

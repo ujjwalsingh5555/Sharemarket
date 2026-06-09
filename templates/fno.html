@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>F&O Intraday Dashboard</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      background: #07101d;
+      color: #e5edf7;
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+    a { color: inherit; text-decoration: none; }
+    header {
+      background: #0c1728;
+      border-bottom: 1px solid #203047;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 22px 18px 40px;
+    }
+    .logo { font-size: 18px; font-weight: 900; color: #38bdf8; }
+    .logo span { color: #f59e0b; }
+    .nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .nav-link {
+      color: #94a3b8;
+      border: 1px solid #203047;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .nav-link.active {
+      background: #38bdf8;
+      border-color: #38bdf8;
+      color: #06111f;
+    }
+    .hero {
+      background: #0c1728;
+      border: 1px solid #203047;
+      border-radius: 8px;
+      padding: 18px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .hero h1 {
+      font-size: 26px;
+      line-height: 1.15;
+      color: #f8fafc;
+      margin-bottom: 8px;
+    }
+    .hero p {
+      color: #94a3b8;
+      font-size: 14px;
+      line-height: 1.55;
+      max-width: 800px;
+    }
+    .scan-meta {
+      background: #07101d;
+      border: 1px solid #17263b;
+      border-radius: 8px;
+      padding: 12px;
+      min-width: 220px;
+      color: #94a3b8;
+      font-size: 13px;
+    }
+    .scan-meta strong { color: #e5edf7; }
+    .index-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .index-card {
+      background: #0c1728;
+      border: 1px solid #203047;
+      border-radius: 8px;
+      padding: 14px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.18);
+    }
+    .index-name {
+      color: #f8fafc;
+      font-size: 18px;
+      font-weight: 900;
+      margin-bottom: 6px;
+    }
+    .index-price { color: #94a3b8; font-size: 14px; }
+    .up { color: #22c55e; }
+    .down { color: #ef4444; }
+    .tabs, .interval-tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      margin-bottom: 14px;
+    }
+    .tab, .interval-tab {
+      border: 1px solid #203047;
+      background: #0c1728;
+      color: #94a3b8;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 850;
+      white-space: nowrap;
+    }
+    .tab.active, .interval-tab.active {
+      background: #38bdf8;
+      border-color: #38bdf8;
+      color: #06111f;
+    }
+    .live-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #0c1728;
+      border: 1px solid #203047;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+      color: #94a3b8;
+      font-size: 13px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      display: inline-block;
+      margin-right: 8px;
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.12);
+    }
+    .live-row button {
+      background: transparent;
+      color: #38bdf8;
+      border: 1px solid #203047;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 18px 0 12px;
+    }
+    .section-head h2 {
+      color: #f8fafc;
+      font-size: 18px;
+    }
+    .section-head span {
+      color: #64748b;
+      font-size: 13px;
+    }
+    .trade-table {
+      background: #0c1728;
+      border: 1px solid #203047;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.18);
+    }
+    .trade-row {
+      display: grid;
+      grid-template-columns: minmax(170px, 1.15fr) minmax(190px, 1.25fr) repeat(5, minmax(90px, 0.7fr)) minmax(170px, 1.2fr);
+      gap: 0;
+      border-bottom: 1px solid #17263b;
+      align-items: stretch;
+    }
+    .trade-row:last-child { border-bottom: 0; }
+    .th, .td {
+      padding: 12px;
+      border-right: 1px solid #17263b;
+      min-width: 0;
+    }
+    .th:last-child, .td:last-child { border-right: 0; }
+    .th {
+      color: #64748b;
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 900;
+      background: #07101d;
+    }
+    .symbol {
+      color: #f8fafc;
+      font-size: 16px;
+      font-weight: 900;
+      margin-bottom: 4px;
+    }
+    .symbol a:hover { color: #38bdf8; }
+    .sub {
+      color: #94a3b8;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .action {
+      display: inline-block;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 900;
+      margin-bottom: 6px;
+    }
+    .action.buy { background: #052e16; color: #4ade80; border: 1px solid #166534; }
+    .action.sell { background: #2d0a0a; color: #f87171; border: 1px solid #7f1d1d; }
+    .action.avoid { background: #271f07; color: #fbbf24; border: 1px solid #854d0e; }
+    .action-label {
+      color: #64748b;
+      font-size: 10px;
+      text-transform: uppercase;
+      font-weight: 900;
+      margin-bottom: 5px;
+    }
+    .instruction {
+      color: #cbd5e1;
+      font-size: 12px;
+      line-height: 1.45;
+      margin-top: 8px;
+      padding: 8px;
+      background: #07101d;
+      border-radius: 8px;
+      border-left: 3px solid #38bdf8;
+    }
+    .metric-val {
+      color: #e5edf7;
+      font-size: 14px;
+      font-weight: 850;
+      overflow-wrap: anywhere;
+    }
+    .reason {
+      color: #cbd5e1;
+      font-size: 12px;
+      line-height: 1.45;
+      margin-bottom: 8px;
+    }
+    .codes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .code {
+      border: 1px solid #203047;
+      background: #07101d;
+      color: #94a3b8;
+      border-radius: 7px;
+      padding: 4px 6px;
+      font-size: 10px;
+      font-weight: 900;
+    }
+    .note {
+      margin-top: 16px;
+      color: #64748b;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    @media (max-width: 1100px) {
+      .trade-table { overflow-x: auto; }
+      .trade-row { min-width: 1080px; }
+    }
+    @media (max-width: 760px) {
+      header { padding: 12px 14px; }
+      main { padding: 18px 12px 32px; }
+      .hero { flex-direction: column; }
+      .scan-meta { width: 100%; }
+      .index-grid { grid-template-columns: 1fr; }
+      .live-row { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="logo">Savvy<span>TechLab</span></div>
+  <nav class="nav">
+    <a class="nav-link" href="/signal/">Single Stock</a>
+    <a class="nav-link" href="/top-stocks/">Top Scanner</a>
+    <a class="nav-link active" href="/fno/">F&O</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div>
+      <h1>F&O Intraday Dashboard</h1>
+      <p>
+        Index F&O aur stock F&O ko separate sections mein scan kiya ja raha hai. Signal underlying candle analysis,
+        EMA/VWAP/RSI/ATR, probability, target, stop loss aur reason codes ke basis par generate hota hai.
+      </p>
+    </div>
+    <div class="scan-meta">
+      <div>Interval: <strong>{{ selected_interval }} min</strong></div>
+      <div>Scanned: <strong>{{ scanned_count }}</strong></div>
+      <div>Skipped/Error: <strong>{{ errors }}</strong></div>
+    </div>
+  </section>
+
+  <section class="index-grid">
+    {% for item in index_cards %}
+    <article class="index-card">
+      <div class="index-name">{{ item.display_symbol }}</div>
+      <div class="index-price">
+        Rs. {{ item.price }}
+        <strong class="{% if item.price_change >= 0 %}up{% else %}down{% endif %}">
+          {% if item.price_change >= 0 %}+{% endif %}{{ item.price_change }} ({{ item.price_change_pct }}%)
+        </strong>
+      </div>
+      <div class="sub">{{ item.primary_action }} | {{ item.option_contract }}</div>
+    </article>
+    {% empty %}
+    <article class="index-card"><div class="index-name">Index data load ho raha hai</div><div class="index-price">Market open ke baad refresh karo.</div></article>
+    {% endfor %}
+  </section>
+
+  <div class="tabs">
+    <a class="tab active" href="/fno/">Explore</a>
+    <span class="tab">Positions</span>
+    <span class="tab">Orders</span>
+    <span class="tab">Watchlists</span>
+  </div>
+
+  <div class="interval-tabs">
+    <a class="interval-tab {% if selected_interval == '1' %}active{% endif %}" href="?interval=1">1 min</a>
+    <a class="interval-tab {% if selected_interval == '3' %}active{% endif %}" href="?interval=3">3 min</a>
+    <a class="interval-tab {% if selected_interval == '5' %}active{% endif %}" href="?interval=5">5 min</a>
+    <a class="interval-tab {% if selected_interval == '10' %}active{% endif %}" href="?interval=10">10 min</a>
+    <a class="interval-tab {% if selected_interval == '15' %}active{% endif %}" href="?interval=15">15 min</a>
+    <a class="interval-tab {% if selected_interval == '20' %}active{% endif %}" href="?interval=20">20 min</a>
+  </div>
+
+  <div class="live-row">
+    <div><span class="dot"></span><strong style="color:#cbd5e1">F&O analysis chal raha hai</strong> | Refresh: <strong style="color:#38bdf8" id="countdown">60</strong>s</div>
+    <button type="button" onclick="refreshPage()">Abhi Refresh</button>
+  </div>
+
+  <div class="section-head">
+    <h2>Top Traded F&O</h2>
+    <span>Index + stock derivatives probability aur setup quality ke basis par ranked hain</span>
+  </div>
+
+  <section class="trade-table">
+    <div class="trade-row">
+      <div class="th">Instrument</div>
+      <div class="th">Kya Karna Hai</div>
+      <div class="th">Entry</div>
+      <div class="th">Target 1</div>
+      <div class="th">Target 2</div>
+      <div class="th">Stop</div>
+      <div class="th">Probability</div>
+      <div class="th">Reason</div>
+    </div>
+    {% for trade in top_traded %}
+    <article class="trade-row">
+      <div class="td">
+        <div class="symbol"><a href="/fno/chain/{{ trade.full_symbol|urlencode }}/?interval={{ selected_interval }}">{{ trade.display_symbol }}</a></div>
+        <div class="sub">Rs. {{ trade.price }} | {% if trade.price_change >= 0 %}<span class="up">+{{ trade.price_change }} ({{ trade.price_change_pct }}%)</span>{% else %}<span class="down">{{ trade.price_change }} ({{ trade.price_change_pct }}%)</span>{% endif %}</div>
+      </div>
+      <div class="td">
+        <div class="action-label">Recommended</div>
+        <a class="action {{ trade.signal_class }}" href="/fno/chain/{{ trade.full_symbol|urlencode }}/?interval={{ selected_interval }}">{{ trade.primary_action }}</a>
+        <div class="sub">Contract: {{ trade.option_contract }}</div>
+        <div class="sub">Future alternative: {{ trade.alternative_action }}</div>
+        <div class="instruction">{{ trade.instruction }}</div>
+      </div>
+      <div class="td"><div class="metric-val">Rs. {{ trade.entry|default:"-" }}</div></div>
+      <div class="td"><div class="metric-val up">Rs. {{ trade.target|default:"-" }}</div></div>
+      <div class="td"><div class="metric-val up">Rs. {{ trade.target2|default:"-" }}</div></div>
+      <div class="td"><div class="metric-val down">Rs. {{ trade.stop_loss|default:"-" }}</div></div>
+      <div class="td">
+        <div class="metric-val">{% widthratio trade.prob_hit_target 1 100 %}%</div>
+        <div class="sub">{{ trade.confidence|upper }} | {{ trade.expected_move_bps }} bps</div>
+      </div>
+      <div class="td">
+        <div class="reason">{{ trade.reason }}</div>
+        <div class="codes">
+          {% for code in trade.reason_codes %}
+          <span class="code">{{ code }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    </article>
+    {% empty %}
+    <article class="trade-row">
+      <div class="td"><div class="symbol">Data nahi hai</div></div>
+      <div class="td" style="grid-column: span 7;"><div class="sub">Market data available nahi hai. Market open ke baad refresh karo.</div></div>
+    </article>
+    {% endfor %}
+  </section>
+
+  <p class="note">
+    Note: F&O signal abhi underlying candle analysis par based hai. Execution-grade options ke liye live option-chain,
+    OI change, IV, spread, expiry aur Greeks feed connect karna zaroori hai.
+  </p>
+</main>
+
+<script>
+  let countdown = 60;
+  function refreshPage(){
+    const url = new URL(window.location.href);
+    url.searchParams.set("_", Date.now());
+    window.location.href = url.toString();
+  }
+  setInterval(() => {
+    countdown -= 1;
+    const el = document.getElementById("countdown");
+    if(el) el.textContent = countdown;
+    if(countdown <= 0) refreshPage();
+  }, 1000);
+</script>
+</body>
+</html>

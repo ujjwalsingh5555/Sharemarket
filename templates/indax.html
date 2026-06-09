@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Intraday Signal - {{ symbol }}</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #07101d;
+      color: #e5edf7;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #0c1728;
+      border-bottom: 1px solid #203047;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    main {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 22px 18px 40px;
+    }
+
+    .logo {
+      font-size: 18px;
+      font-weight: 800;
+      color: #38bdf8;
+      letter-spacing: 0.3px;
+    }
+
+    .logo span { color: #f59e0b; }
+
+    .live-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #94a3b8;
+      white-space: nowrap;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-link {
+      color: #94a3b8;
+      border: 1px solid #203047;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      animation: pulse 1.4s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .search-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+      background: #0c1728;
+      border: 1px solid #203047;
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .search-bar input {
+      flex: 1;
+      min-width: 0;
+      background: #07101d;
+      border: 1px solid #203047;
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 15px;
+      color: #e5edf7;
+      outline: none;
+      text-transform: uppercase;
+    }
+
+    .search-bar input:focus { border-color: #38bdf8; }
+
+    .interval-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 16px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .interval-tab {
+      border: 1px solid #203047;
+      background: #0c1728;
+      color: #94a3b8;
+      border-radius: 8px;
+      padding: 9px 13px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .interval-tab.active {
+      background: #38bdf8;
+      border-color: #38bdf8;
+      color: #06111f;
+    }
+
+    .search-bar button,
+    .refresh-btn {
+      background: #38bdf8;
+      color: #06111f;
+      border: 0;
+      border-radius: 8px;
+      padding: 12px 18px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .refresh-btn {
+      background: transparent;
+      color: #38bdf8;
+      border: 1px solid #203047;
+      padding: 7px 12px;
+    }
+
+    .market-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: #0c1728;
+      border: 1px solid #203047;
+      border-radius: 8px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.20);
+    }
+
+    .chart-panel { padding: 16px; }
+
+    .chart-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .chart-title-block {
+      min-width: 0;
+    }
+
+    .symbol-name {
+      font-size: 12px;
+      color: #94a3b8;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+
+    .price-big {
+      margin-top: 4px;
+      font-size: 34px;
+      line-height: 1;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+
+    .price-change {
+      margin-top: 6px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .data-source {
+      margin-top: 7px;
+      color: #64748b;
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .up { color: #22c55e; }
+    .down { color: #ef4444; }
+    .neutral { color: #94a3b8; }
+
+    .chart-wrap {
+      position: relative;
+      height: 460px;
+      border: 1px solid #17263b;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #07111f;
+    }
+
+    #candle-chart {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .legend span::before {
+      content: "";
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      margin-right: 6px;
+    }
+
+    .legend .candle-up::before { background: #22c55e; }
+    .legend .candle-down::before { background: #ef4444; }
+    .legend .ema9::before { background: #f59e0b; }
+    .legend .ema21::before { background: #38bdf8; }
+    .legend .vwap::before { background: #a78bfa; }
+
+    .side-panel {
+      padding: 0;
+      position: sticky;
+      top: 14px;
+      overflow: hidden;
+    }
+
+    .side-section {
+      padding: 16px;
+      border-bottom: 1px solid #17263b;
+    }
+
+    .side-section:last-child {
+      border-bottom: 0;
+    }
+
+    .signal-badge {
+      display: block;
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 8px;
+      text-align: center;
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+
+    .chart-head .signal-badge {
+      width: auto;
+      min-width: 150px;
+      margin-bottom: 0;
+      padding: 12px 20px;
+      font-size: 22px;
+      align-self: stretch;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .signal-badge.buy { background: #052e16; color: #4ade80; border: 1px solid #166534; }
+    .signal-badge.sell { background: #2d0a0a; color: #f87171; border: 1px solid #7f1d1d; }
+    .signal-badge.avoid { background: #271f07; color: #fbbf24; border: 1px solid #854d0e; }
+
+    .reason-box {
+      border-left: 3px solid #38bdf8;
+      background: #07101d;
+      padding: 12px;
+      border-radius: 0 8px 8px 0;
+      color: #cbd5e1;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .reason-codes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .reason-code {
+      border: 1px solid #203047;
+      background: #07101d;
+      color: #94a3b8;
+      border-radius: 8px;
+      padding: 5px 7px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .trade-lock-box {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #07101d;
+      border: 1px solid #17263b;
+      border-radius: 8px;
+      padding: 10px;
+      color: #94a3b8;
+      font-size: 12px;
+    }
+
+    .trade-lock-box strong {
+      color: #e5edf7;
+    }
+
+    .lock-btn {
+      border: 1px solid #203047;
+      background: #38bdf8;
+      color: #06111f;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .lock-btn.secondary {
+      background: transparent;
+      color: #f59e0b;
+    }
+
+    .confidence-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .confidence-pill {
+      background: #07101d;
+      border: 1px solid #17263b;
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .confidence-pill span {
+      display: block;
+      color: #64748b;
+      font-size: 10px;
+      text-transform: uppercase;
+      margin-bottom: 5px;
+    }
+
+    .confidence-pill strong {
+      color: #e5edf7;
+      font-size: 15px;
+    }
+
+    .panel-title {
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .panel-title::after {
+      content: "";
+      height: 1px;
+      flex: 1;
+      background: #203047;
+    }
+
+    .indicator-notes {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .indicator-note {
+      background: #07101d;
+      border: 1px solid #17263b;
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    .indicator-note-title {
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .indicator-note p {
+      color: #94a3b8;
+      font-size: 12px;
+      line-height: 1.45;
+      margin-top: 5px;
+    }
+
+    .indicator-note .state {
+      color: #e5edf7;
+      font-weight: 700;
+    }
+
+    .notes-panel {
+      padding: 16px;
+      margin-top: 18px;
+    }
+
+    .snapshot-panel {
+      padding: 16px;
+      margin-top: 18px;
+    }
+
+    .range-line {
+      margin: 12px 0 18px;
+    }
+
+    .range-values {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      color: #94a3b8;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    .range-values strong {
+      display: block;
+      color: #e5edf7;
+      font-size: 18px;
+      margin-top: 4px;
+    }
+
+    .range-track {
+      height: 7px;
+      border-radius: 999px;
+      background: #334155;
+      position: relative;
+      overflow: visible;
+    }
+
+    .range-marker {
+      width: 0;
+      height: 0;
+      border-left: 8px solid transparent;
+      border-right: 8px solid transparent;
+      border-bottom: 14px solid #22c55e;
+      position: absolute;
+      top: 10px;
+      transform: translateX(-50%);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .stat-card {
+      background: #07101d;
+      border: 1px solid #17263b;
+      border-radius: 8px;
+      padding: 12px;
+      min-height: 72px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: #64748b;
+      text-transform: uppercase;
+      margin-bottom: 5px;
+    }
+
+    .stat-value {
+      font-size: 16px;
+      font-weight: 800;
+      color: #e5edf7;
+      overflow-wrap: anywhere;
+    }
+
+    .trade-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 0;
+    }
+
+    .trade-card {
+      border-radius: 8px;
+      padding: 12px;
+      background: #07101d;
+      border: 1px solid #17263b;
+    }
+
+    .target-card {
+      background: linear-gradient(180deg, rgba(5, 46, 22, 0.72), #07101d);
+      border-color: rgba(34, 197, 94, 0.34);
+    }
+
+    .sl-card {
+      background: linear-gradient(180deg, rgba(45, 10, 10, 0.72), #07101d);
+      border-color: rgba(239, 68, 68, 0.34);
+    }
+
+    .target-card .trade-val { color: #4ade80; }
+    .sl-card .trade-val { color: #f87171; }
+    .trade-label { font-size: 11px; color: #94a3b8; text-transform: uppercase; margin-bottom: 5px; }
+    .trade-val { font-size: 18px; font-weight: 900; }
+
+    .refresh-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      color: #94a3b8;
+      font-size: 13px;
+      background: #0c1728;
+      border: 1px solid #203047;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .analysis-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      line-height: 1.4;
+    }
+
+    .analysis-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.12);
+    }
+
+    .analysis-dot.loading {
+      background: #f59e0b;
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.14);
+      animation: pulse 1s infinite;
+    }
+
+    .analysis-text {
+      color: #cbd5e1;
+      font-weight: 800;
+    }
+
+    .analysis-subtext {
+      color: #64748b;
+      font-size: 12px;
+    }
+
+    .error-box {
+      background: #2d0a0a;
+      border: 1px solid #7f1d1d;
+      border-radius: 8px;
+      padding: 16px;
+      color: #fecaca;
+    }
+
+    .empty-box {
+      text-align: center;
+      padding: 60px 12px;
+      color: #64748b;
+      background: #0c1728;
+      border: 1px solid #203047;
+      border-radius: 8px;
+    }
+
+    .loading-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 17, 31, 0.72);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 12px;
+      color: #94a3b8;
+    }
+
+    .loading-overlay.active { display: flex; }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid #203047;
+      border-top-color: #38bdf8;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 860px) {
+      .market-layout { grid-template-columns: 1fr; }
+      .chart-wrap { height: 360px; }
+      .side-panel {
+        position: static;
+      }
+      .indicator-notes {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 520px) {
+      header { padding: 12px 14px; }
+      main { padding: 18px 12px 32px; }
+      .search-bar { flex-direction: column; }
+      .chart-head { flex-direction: column; }
+      .chart-head .signal-badge {
+        width: 100%;
+        min-width: 0;
+        align-self: auto;
+      }
+      .price-big { font-size: 28px; }
+      .stats-grid { grid-template-columns: 1fr; }
+      .trade-grid { grid-template-columns: 1fr; }
+      .indicator-notes { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loader">
+  <div class="spinner"></div>
+  <span>Live market data fetch ho raha hai...</span>
+</div>
+
+<header>
+  <div class="logo">Savvy<span>TechLab</span></div>
+  <div class="nav-actions">
+    <a class="nav-link" href="/top-stocks/">Top 10 Scanner</a>
+    <a class="nav-link" href="/fno/">F&O</a>
+    <div class="live-badge">
+      <div class="live-dot"></div>
+      <span id="last-update">-</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <form class="search-bar" id="search-form" onsubmit="return fetchSignal()">
+    <input
+      type="text"
+      id="symbol-input"
+      name="symbol"
+      placeholder="NSE symbol, jaise HDFCBANK, TCS, RELIANCE"
+      value="{{ symbol }}"
+      autocomplete="off"
+      spellcheck="false"
+    />
+    <button type="submit">Signal Check Karo</button>
+  </form>
+
+  <div class="interval-tabs" id="interval-tabs">
+    <button class="interval-tab {% if selected_interval == '1' %}active{% endif %}" type="button" data-interval="1" onclick="changeInterval('1')">1 min</button>
+    <button class="interval-tab {% if selected_interval == '3' %}active{% endif %}" type="button" data-interval="3" onclick="changeInterval('3')">3 min</button>
+    <button class="interval-tab {% if selected_interval == '5' or not selected_interval %}active{% endif %}" type="button" data-interval="5" onclick="changeInterval('5')">5 min</button>
+    <button class="interval-tab {% if selected_interval == '10' %}active{% endif %}" type="button" data-interval="10" onclick="changeInterval('10')">10 min</button>
+    <button class="interval-tab {% if selected_interval == '15' %}active{% endif %}" type="button" data-interval="15" onclick="changeInterval('15')">15 min</button>
+    <button class="interval-tab {% if selected_interval == '20' %}active{% endif %}" type="button" data-interval="20" onclick="changeInterval('20')">20 min</button>
+  </div>
+
+  <div id="result-area">
+    {% if error %}
+      <div class="error-box">{{ error }}</div>
+    {% elif price %}
+      <div class="refresh-bar">
+        <div class="analysis-status">
+          <span class="analysis-dot" id="analysis-dot"></span>
+          <span class="analysis-text" id="analysis-text">Live analysis chal raha hai</span>
+          <span class="analysis-subtext">Auto-refresh: <strong style="color:#38bdf8" id="countdown">5</strong>s</span>
+        </div>
+        <button class="refresh-btn" type="button" onclick="doRefresh()">Abhi Refresh</button>
+      </div>
+
+      <div class="market-layout">
+        <section class="panel chart-panel">
+          <div class="chart-head">
+            <div class="chart-title-block">
+              <div class="symbol-name">{{ symbol }} - NSE - {{ selected_interval|default:"5" }} min candlestick</div>
+              <div class="price-big" id="price">Rs. {{ price }}</div>
+              <div class="price-change {% if price_change >= 0 %}up{% else %}down{% endif %}" id="price-change">
+                {% if price_change >= 0 %}+{% endif %}{{ price_change|stringformat:".2f" }} ({{ price_change_pct }}%)
+              </div>
+              <div class="data-source" id="data-source">
+                Source: {{ data_source }} | Last candle: {{ data_timestamp }} | Signal close: Rs. {{ signal_price }}
+              </div>
+              <div class="data-source" id="data-warning">{{ data_source_warning }}</div>
+            </div>
+            <div class="signal-badge {{ signal_class }}" id="signal-badge">{{ signal }}</div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="candle-chart"></canvas>
+          </div>
+          <div class="legend">
+            <span class="candle-up">Bull candle</span>
+            <span class="candle-down">Bear candle</span>
+            <span class="ema9">EMA 9</span>
+            <span class="ema21">EMA 21</span>
+            <span class="vwap">VWAP</span>
+          </div>
+        </section>
+
+        <aside class="panel side-panel">
+          <section class="side-section">
+            <div class="panel-title">Final Decision</div>
+            <div class="signal-badge {{ signal_class }}">{{ signal }}</div>
+            <div class="reason-box" id="reason">{{ reason }}</div>
+            <div class="confidence-row" id="confidence-row">
+              <div class="confidence-pill"><span>Confidence</span><strong>{{ confidence|upper }}</strong></div>
+              <div class="confidence-pill"><span>P(Target)</span><strong>{% widthratio prob_hit_target 1 100 %}%</strong></div>
+              <div class="confidence-pill"><span>Expected Move</span><strong>{{ expected_move_bps }} bps</strong></div>
+            </div>
+            <div class="reason-codes" id="reason-codes">
+              {% for code in reason_codes %}
+              <span class="reason-code">{{ code }}</span>
+              {% endfor %}
+            </div>
+            <div class="trade-lock-box" id="trade-lock-box">
+              <span id="trade-lock-text">Koi trade lock nahi hai</span>
+              <button class="lock-btn" type="button" onclick="lockCurrentSignal()">Trade Lock Karo</button>
+            </div>
+          </section>
+
+          {% if stop_loss and target %}
+          <section class="side-section">
+            <div class="panel-title">Trade Levels</div>
+            <div class="trade-grid" id="trade-grid">
+              <div class="trade-card target-card">
+                <div class="trade-label">Target</div>
+                <div class="trade-val" id="target">Rs. {{ target }}</div>
+              </div>
+              <div class="trade-card target-card">
+                <div class="trade-label">Target 2</div>
+                <div class="trade-val" id="target2">Rs. {{ target2 }}</div>
+              </div>
+              <div class="trade-card sl-card">
+                <div class="trade-label">Stop Loss</div>
+                <div class="trade-val" id="stop-loss">Rs. {{ stop_loss }}</div>
+              </div>
+            </div>
+          </section>
+          {% endif %}
+
+          <section class="side-section">
+            <div class="panel-title">Market Stats</div>
+            <div class="stats-grid" id="stats-grid">
+              <div class="stat-card"><div class="stat-label">EMA 9</div><div class="stat-value">Rs. {{ ema9 }}</div></div>
+              <div class="stat-card"><div class="stat-label">EMA 21</div><div class="stat-value">Rs. {{ ema21 }}</div></div>
+              <div class="stat-card"><div class="stat-label">VWAP</div><div class="stat-value">Rs. {{ vwap }}</div></div>
+              <div class="stat-card"><div class="stat-label">RSI</div><div class="stat-value">{{ rsi }}</div></div>
+              <div class="stat-card"><div class="stat-label">ATR</div><div class="stat-value">Rs. {{ atr }}</div></div>
+              <div class="stat-card"><div class="stat-label">Rel Volume</div><div class="stat-value">{{ relative_volume }}x</div></div>
+              <div class="stat-card"><div class="stat-label">Volume Z</div><div class="stat-value">{{ volume_zscore }}</div></div>
+              <div class="stat-card"><div class="stat-label">High</div><div class="stat-value">Rs. {{ high }}</div></div>
+              <div class="stat-card"><div class="stat-label">Low</div><div class="stat-value">Rs. {{ low }}</div></div>
+              <div class="stat-card"><div class="stat-label">Volume</div><div class="stat-value">{{ volume|floatformat:0 }}</div></div>
+            </div>
+          </section>
+
+        </aside>
+      </div>
+
+      <section class="panel notes-panel" id="notes-panel">
+        <div class="panel-title">Indicator Notes</div>
+        <div class="indicator-notes" id="indicator-notes">
+          {% for note in indicator_notes %}
+          <div class="indicator-note">
+            <div class="indicator-note-title">{{ note.name }}</div>
+            <p>{{ note.meaning }}</p>
+            <p class="state">{{ note.state }}</p>
+            <p>{{ note.impact }}</p>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="panel snapshot-panel" id="snapshot-panel">
+        <div class="panel-title">Live Market Snapshot</div>
+        <div class="range-line">
+          <div class="range-values">
+            <span>Aaj ka low <strong>Rs. {{ market_snapshot.day_low }}</strong></span>
+            <span style="text-align:right;">Aaj ka high <strong>Rs. {{ market_snapshot.day_high }}</strong></span>
+          </div>
+          <div class="range-track">
+            <span class="range-marker" style="left: {{ market_snapshot.day_position_pct }}%;"></span>
+          </div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-label">Open</div><div class="stat-value">Rs. {{ market_snapshot.open }}</div></div>
+          <div class="stat-card"><div class="stat-label">Prev. Close</div><div class="stat-value">Rs. {{ market_snapshot.previous_close }}</div></div>
+          <div class="stat-card"><div class="stat-label">Avg Traded Price</div><div class="stat-value">Rs. {{ market_snapshot.average_traded_price }}</div></div>
+          <div class="stat-card"><div class="stat-label">Volume</div><div class="stat-value">{{ market_snapshot.volume_lakhs }} lakhs</div></div>
+        </div>
+        <div class="reason-codes" style="margin-top:12px;">
+          {% for flag in market_snapshot.snapshot_flags %}
+          <span class="reason-code">{{ flag }}</span>
+          {% endfor %}
+        </div>
+      </section>
+    {% else %}
+      <div class="empty-box">Stock symbol search karein.</div>
+    {% endif %}
+  </div>
+</main>
+
+{{ chart_data|json_script:"initial-chart-data" }}
+<script>
+  let refreshTimer = null;
+  let countdownVal = 5;
+  let currentSymbol = "{{ symbol }}";
+  let currentInterval = "{{ selected_interval|default:'5' }}";
+  let chartData = [];
+  const LIVE_REFRESH_SECONDS = 5;
+  let chartAnimationTimer = null;
+  let animatedLivePrice = null;
+  let lastRealPrice = null;
+  let activeSignal = {
+    signal: "{{ signal|default:'AVOID' }}",
+    signalClass: "{{ signal_class|default:'avoid' }}",
+    entry: Number("{{ entry|default:0 }}"),
+    target: Number("{{ target|default:0 }}"),
+    target2: Number("{{ target2|default:0 }}"),
+    stopLoss: Number("{{ stop_loss|default:0 }}"),
+    support: Number("{{ support_level|default:0 }}"),
+    resistance: Number("{{ resistance_level|default:0 }}")
+  };
+  let latestServerSignal = {...activeSignal};
+  let lockedTrade = null;
+
+  function pad(n){ return n < 10 ? "0" + n : n; }
+
+  function formatMoney(value){
+    return "Rs. " + Number(value).toLocaleString("en-IN", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  }
+
+  function tradeLockKey(){
+    return `trade-lock:${currentSymbol}:${currentInterval}`;
+  }
+
+  function loadLockedTrade(){
+    try {
+      const raw = localStorage.getItem(tradeLockKey());
+      lockedTrade = raw ? JSON.parse(raw) : null;
+    } catch {
+      lockedTrade = null;
+    }
+    return lockedTrade;
+  }
+
+  function saveLockedTrade(trade){
+    lockedTrade = trade;
+    localStorage.setItem(tradeLockKey(), JSON.stringify(trade));
+  }
+
+  function clearLockedTrade(){
+    localStorage.removeItem(tradeLockKey());
+    lockedTrade = null;
+    updateLockBox();
+  }
+
+  function hasOpenLockedTrade(price){
+    if(!lockedTrade || lockedTrade.status !== "OPEN") return false;
+    const livePrice = Number(price);
+    if(!Number.isFinite(livePrice)) return true;
+
+    if(lockedTrade.signal === "BUY"){
+      if(livePrice >= Number(lockedTrade.target)) {
+        lockedTrade.status = "TARGET_HIT";
+        lockedTrade.closedAt = new Date().toISOString();
+        localStorage.setItem(tradeLockKey(), JSON.stringify(lockedTrade));
+        return false;
+      }
+      if(livePrice <= Number(lockedTrade.stopLoss)) {
+        lockedTrade.status = "STOP_HIT";
+        lockedTrade.closedAt = new Date().toISOString();
+        localStorage.setItem(tradeLockKey(), JSON.stringify(lockedTrade));
+        return false;
+      }
+    }
+
+    if(lockedTrade.signal === "SELL"){
+      if(livePrice <= Number(lockedTrade.target)) {
+        lockedTrade.status = "TARGET_HIT";
+        lockedTrade.closedAt = new Date().toISOString();
+        localStorage.setItem(tradeLockKey(), JSON.stringify(lockedTrade));
+        return false;
+      }
+      if(livePrice >= Number(lockedTrade.stopLoss)) {
+        lockedTrade.status = "STOP_HIT";
+        lockedTrade.closedAt = new Date().toISOString();
+        localStorage.setItem(tradeLockKey(), JSON.stringify(lockedTrade));
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  function lockCurrentSignal(){
+    if(!latestServerSignal || !["BUY", "SELL"].includes(latestServerSignal.signal)){
+      updateLockBox("Sirf BUY/SELL setup lock ho sakta hai.");
+      return;
+    }
+
+    saveLockedTrade({
+      ...latestServerSignal,
+      status: "OPEN",
+      symbol: currentSymbol,
+      interval: currentInterval,
+      lockedAt: new Date().toISOString()
+    });
+    activeSignal = {...lockedTrade};
+    renderChart(syncLastCandleWithLivePrice(chartData, lastRealPrice));
+    updateLockBox();
+  }
+
+  function signalFromLockedTrade(){
+    if(!lockedTrade) return null;
+    return {
+      signal: lockedTrade.signal,
+      signalClass: lockedTrade.signalClass,
+      entry: Number(lockedTrade.entry || 0),
+      target: Number(lockedTrade.target || 0),
+      target2: Number(lockedTrade.target2 || 0),
+      stopLoss: Number(lockedTrade.stopLoss || 0),
+      support: Number(lockedTrade.support || 0),
+      resistance: Number(lockedTrade.resistance || 0)
+    };
+  }
+
+  function updateLockBox(message){
+    const box = document.getElementById("trade-lock-box");
+    const text = document.getElementById("trade-lock-text");
+    if(!box || !text) return;
+
+    loadLockedTrade();
+    if(message){
+      text.textContent = message;
+      return;
+    }
+
+    if(lockedTrade && lockedTrade.status === "OPEN"){
+      text.innerHTML = `<strong>${lockedTrade.signal} locked</strong> Entry ${formatMoney(lockedTrade.entry)} | T1 ${formatMoney(lockedTrade.target)} | SL ${formatMoney(lockedTrade.stopLoss)}`;
+      box.querySelector("button").outerHTML = `<button class="lock-btn secondary" type="button" onclick="clearLockedTrade()">Unlock Karo</button>`;
+    } else if(lockedTrade && lockedTrade.status !== "OPEN"){
+      text.innerHTML = `<strong>${lockedTrade.status.replace("_", " ")}</strong> ${lockedTrade.signal} plan close ho gaya.`;
+      box.querySelector("button").outerHTML = `<button class="lock-btn" type="button" onclick="clearLockedTrade()">Clear Karo</button>`;
+    } else {
+      text.textContent = "Koi trade lock nahi hai";
+      box.querySelector("button").outerHTML = `<button class="lock-btn" type="button" onclick="lockCurrentSignal()">Trade Lock Karo</button>`;
+    }
+  }
+
+  function updateTimestamp(){
+    const now = new Date();
+    document.getElementById("last-update").textContent =
+      "Last update: " + pad(now.getHours()) + ":" + pad(now.getMinutes()) + ":" + pad(now.getSeconds());
+  }
+
+  function startCountdown(){
+    clearInterval(refreshTimer);
+    countdownVal = LIVE_REFRESH_SECONDS;
+    const el = document.getElementById("countdown");
+    if(!el) return;
+    el.textContent = countdownVal;
+    refreshTimer = setInterval(() => {
+      countdownVal -= 1;
+      if(el) el.textContent = countdownVal;
+      if(countdownVal <= 0) doRefresh();
+    }, 1000);
+  }
+
+  function setAnalysisStatus(text, loading){
+    const textEl = document.getElementById("analysis-text");
+    const dotEl = document.getElementById("analysis-dot");
+    if(textEl) textEl.textContent = text;
+    if(dotEl) dotEl.classList.toggle("loading", Boolean(loading));
+  }
+
+  function doRefresh(){
+    if(!currentSymbol) return;
+    fetchSignalForSymbol(currentSymbol);
+  }
+
+  function setActiveInterval(interval){
+    document.querySelectorAll(".interval-tab").forEach(button => {
+      button.classList.toggle("active", button.dataset.interval === String(interval));
+    });
+  }
+
+  function changeInterval(interval){
+    currentInterval = String(interval);
+    setActiveInterval(currentInterval);
+    if(currentSymbol) fetchSignalForSymbol(currentSymbol);
+  }
+
+  function fetchSignal(){
+    const sym = document.getElementById("symbol-input").value.trim().toUpperCase();
+    if(!sym) return false;
+    currentSymbol = sym;
+    fetchSignalForSymbol(sym);
+    return false;
+  }
+
+  function fetchSignalForSymbol(sym){
+    clearInterval(refreshTimer);
+    stopChartAnimation();
+    setAnalysisStatus("Analyzing live candles...", true);
+    document.getElementById("loader").classList.add("active");
+    fetch(`?symbol=${encodeURIComponent(sym)}&interval=${encodeURIComponent(currentInterval)}&_=${Date.now()}`, {
+      cache: "no-store",
+      headers: {
+        "X-Requested-With": "XMLHttpRequest",
+        "Cache-Control": "no-cache"
+      }
+    })
+    .then(response => response.json())
+    .then(data => {
+      document.getElementById("loader").classList.remove("active");
+      updateDOM(data);
+      if(data.selected_interval){
+        currentInterval = String(data.selected_interval);
+        setActiveInterval(currentInterval);
+      }
+      updateTimestamp();
+      setAnalysisStatus("Live analysis chal raha hai", false);
+      startCountdown();
+      startChartAnimation();
+    })
+    .catch(() => {
+      document.getElementById("loader").classList.remove("active");
+      setAnalysisStatus("Refresh fail hua. Dobara try ho raha hai...", false);
+      startCountdown();
+      startChartAnimation();
+    });
+  }
+
+  function drawLine(ctx, rows, key, xFor, yFor, color){
+    ctx.beginPath();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.6;
+    rows.forEach((row, index) => {
+      const value = Number(row[key]);
+      if(!Number.isFinite(value)) return;
+      const x = xFor(index);
+      const y = yFor(value);
+      if(index === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    
+    ctx.stroke();
+  }
+
+  function isUsablePrice(value){
+    return Number.isFinite(Number(value)) && Number(value) > 0;
+  }
+
+  function drawPriceLevel(ctx, rect, y, label, value, color, dashed){
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash(dashed ? [6, 5] : []);
+    ctx.beginPath();
+    ctx.moveTo(12, y);
+    ctx.lineTo(rect.width - 62, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = "11px Segoe UI, Arial";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`${label} ${Number(value).toFixed(2)}`, rect.width - 8, y);
+    ctx.restore();
+  }
+
+  function renderChart(rows){
+    chartData = Array.isArray(rows) ? rows : [];
+    const canvas = document.getElementById("candle-chart");
+    if(!canvas || chartData.length === 0) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, rect.width, rect.height);
+
+    const padLeft = 12;
+    const padRight = 58;
+    const padTop = 18;
+    const padBottom = 62;
+    const volumeHeight = 72;
+    const chartBottom = rect.height - padBottom - volumeHeight;
+    const chartHeight = chartBottom - padTop;
+    const width = rect.width - padLeft - padRight;
+
+    const signalLevels = [activeSignal.entry, activeSignal.target, activeSignal.target2, activeSignal.stopLoss, activeSignal.support, activeSignal.resistance]
+      .map(Number)
+      .filter(value => Number.isFinite(value) && value > 0);
+    const prices = chartData
+      .flatMap(row => [row.high, row.low, row.ema9, row.ema21, row.vwap].map(Number))
+      .concat(signalLevels);
+    const maxPrice = Math.max(...prices);
+    const minPrice = Math.min(...prices);
+    const range = Math.max(maxPrice - minPrice, 1);
+    const top = maxPrice + range * 0.08;
+    const bottom = minPrice - range * 0.08;
+    const priceRange = top - bottom;
+    const maxVolume = Math.max(...chartData.map(row => Number(row.volume) || 0), 1);
+    const step = width / Math.max(chartData.length, 1);
+    const candleWidth = Math.max(3, Math.min(11, step * 0.58));
+
+    const xFor = index => padLeft + step * index + step / 2;
+    const yFor = value => padTop + ((top - value) / priceRange) * chartHeight;
+
+    ctx.fillStyle = "#07111f";
+    ctx.fillRect(0, 0, rect.width, rect.height);
+
+    ctx.strokeStyle = "#14243a";
+    ctx.lineWidth = 1;
+    ctx.fillStyle = "#64748b";
+    ctx.font = "11px Segoe UI, Arial";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+
+    for(let i = 0; i <= 5; i += 1){
+      const y = padTop + (chartHeight / 5) * i;
+      const value = top - (priceRange / 5) * i;
+      ctx.beginPath();
+      ctx.moveTo(padLeft, y);
+      ctx.lineTo(rect.width - padRight + 8, y);
+      ctx.stroke();
+      ctx.fillText(value.toFixed(2), rect.width - 8, y);
+    }
+
+    chartData.forEach((row, index) => {
+      const x = xFor(index);
+      const open = Number(row.open);
+      const close = Number(row.close);
+      const high = Number(row.high);
+      const low = Number(row.low);
+      const bullish = close >= open;
+      const color = bullish ? "#22c55e" : "#ef4444";
+      const yOpen = yFor(open);
+      const yClose = yFor(close);
+      const yHigh = yFor(high);
+      const yLow = yFor(low);
+      const bodyTop = Math.min(yOpen, yClose);
+      const bodyHeight = Math.max(2, Math.abs(yClose - yOpen));
+
+      ctx.strokeStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x, yHigh);
+      ctx.lineTo(x, yLow);
+      ctx.stroke();
+
+      ctx.fillStyle = color;
+      ctx.fillRect(x - candleWidth / 2, bodyTop, candleWidth, bodyHeight);
+
+      const volHeight = (Number(row.volume) / maxVolume) * (volumeHeight - 14);
+      ctx.fillStyle = bullish ? "rgba(34,197,94,0.28)" : "rgba(239,68,68,0.28)";
+      ctx.fillRect(x - candleWidth / 2, rect.height - padBottom - volHeight, candleWidth, volHeight);
+    });
+
+    drawLine(ctx, chartData, "ema9", xFor, yFor, "#f59e0b");
+    drawLine(ctx, chartData, "ema21", xFor, yFor, "#38bdf8");
+    drawLine(ctx, chartData, "vwap", xFor, yFor, "#a78bfa");
+
+    const lastIndex = chartData.length - 1;
+    const lockedCandle = chartData[lastIndex];
+    const lockX = xFor(lastIndex);
+    const lockPrice = Number(lockedCandle.close);
+    const lockY = yFor(lockPrice);
+    const lockColor = activeSignal.signal === "BUY" ? "#22c55e" : activeSignal.signal === "SELL" ? "#ef4444" : "#f59e0b";
+
+    ctx.save();
+    ctx.strokeStyle = lockColor;
+    ctx.fillStyle = lockColor;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 5]);
+    ctx.beginPath();
+    ctx.moveTo(lockX, padTop);
+    ctx.lineTo(lockX, chartBottom);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.arc(lockX, lockY, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    const badgeText = `${activeSignal.signal || "AVOID"} LOCK`;
+    ctx.font = "11px Segoe UI, Arial";
+    const badgeW = Math.max(78, ctx.measureText(badgeText).width + 18);
+    const badgeX = Math.min(Math.max(lockX - badgeW / 2, 8), rect.width - badgeW - 8);
+    const badgeY = Math.max(8, lockY - 34);
+    ctx.fillStyle = activeSignal.signal === "BUY" ? "#052e16" : activeSignal.signal === "SELL" ? "#2d0a0a" : "#271f07";
+    ctx.strokeStyle = lockColor;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(badgeX, badgeY, badgeW, 24, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = lockColor;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(badgeText, badgeX + badgeW / 2, badgeY + 12);
+    ctx.restore();
+
+    if(isUsablePrice(activeSignal.entry)) {
+      drawPriceLevel(ctx, rect, yFor(Number(activeSignal.entry)), "Entry", activeSignal.entry, "#38bdf8", false);
+    }
+    if(isUsablePrice(activeSignal.target)) {
+      drawPriceLevel(ctx, rect, yFor(Number(activeSignal.target)), "T1", activeSignal.target, "#22c55e", false);
+    }
+    if(isUsablePrice(activeSignal.target2)) {
+      drawPriceLevel(ctx, rect, yFor(Number(activeSignal.target2)), "T2", activeSignal.target2, "#4ade80", true);
+    }
+    if(isUsablePrice(activeSignal.stopLoss)) {
+      drawPriceLevel(ctx, rect, yFor(Number(activeSignal.stopLoss)), "SL", activeSignal.stopLoss, "#ef4444", false);
+    }
+    if(isUsablePrice(activeSignal.support)) {
+      drawPriceLevel(ctx, rect, yFor(Number(activeSignal.support)), "Support", activeSignal.support, "#14b8a6", true);
+    }
+    if(isUsablePrice(activeSignal.resistance)) {
+      drawPriceLevel(ctx, rect, yFor(Number(activeSignal.resistance)), "Resistance", activeSignal.resistance, "#f97316", true);
+    }
+
+    const projectionTarget = activeSignal.signal === "SELL" ? activeSignal.target : activeSignal.target;
+    if((activeSignal.signal === "BUY" || activeSignal.signal === "SELL") && isUsablePrice(projectionTarget)) {
+      const futureX = Math.min(rect.width - padRight - 8, lockX + step * 7);
+      const futureY = yFor(Number(projectionTarget));
+      ctx.save();
+      ctx.strokeStyle = lockColor;
+      ctx.fillStyle = lockColor;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([7, 6]);
+      ctx.beginPath();
+      ctx.moveTo(lockX, lockY);
+      ctx.quadraticCurveTo((lockX + futureX) / 2, (lockY + futureY) / 2 - 24, futureX, futureY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const angle = Math.atan2(futureY - lockY, futureX - lockX);
+      ctx.beginPath();
+      ctx.moveTo(futureX, futureY);
+      ctx.lineTo(futureX - 10 * Math.cos(angle - 0.45), futureY - 10 * Math.sin(angle - 0.45));
+      ctx.lineTo(futureX - 10 * Math.cos(angle + 0.45), futureY - 10 * Math.sin(angle + 0.45));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.fillStyle = "#64748b";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    const labelEvery = Math.max(1, Math.ceil(chartData.length / 6));
+    chartData.forEach((row, index) => {
+      if(index % labelEvery !== 0 && index !== chartData.length - 1) return;
+      ctx.fillText(row.time, xFor(index), rect.height - 44);
+    });
+  }
+
+  function syncLastCandleWithLivePrice(rows, livePrice){
+    const synced = Array.isArray(rows) ? rows.map(row => ({...row})) : [];
+    const price = Number(livePrice);
+    if(!synced.length || !Number.isFinite(price)) return synced;
+
+    const last = synced[synced.length - 1];
+    last.close = price;
+    last.high = Math.max(Number(last.high), price);
+    last.low = Math.min(Number(last.low), price);
+    return synced;
+  }
+
+  function startChartAnimation(){
+    clearInterval(chartAnimationTimer);
+    if(!chartData.length) return;
+
+    lastRealPrice = Number(lastRealPrice || chartData[chartData.length - 1].close);
+    animatedLivePrice = Number(animatedLivePrice || lastRealPrice);
+
+    chartAnimationTimer = setInterval(() => {
+      if(!chartData.length || !Number.isFinite(animatedLivePrice)) return;
+
+      const base = Number(lastRealPrice || animatedLivePrice);
+      const wave = Math.sin(Date.now() / 850) * base * 0.00055;
+      const noise = (Math.random() - 0.5) * base * 0.00035;
+      animatedLivePrice = Math.max(0.01, base + wave + noise);
+
+      renderChart(syncLastCandleWithLivePrice(chartData, animatedLivePrice));
+    }, 900);
+  }
+
+  function stopChartAnimation(){
+    clearInterval(chartAnimationTimer);
+    chartAnimationTimer = null;
+  }
+
+  function buildTradeSection(data){
+    if(!(data.stop_loss && data.target)) return "";
+    return `
+      <section class="side-section">
+        <div class="panel-title">Trade Levels</div>
+        <div class="trade-grid" id="trade-grid">
+          <div class="trade-card target-card">
+            <div class="trade-label">Target</div>
+            <div class="trade-val" id="target">${formatMoney(data.target)}</div>
+          </div>
+          <div class="trade-card target-card">
+            <div class="trade-label">Target 2</div>
+            <div class="trade-val" id="target2">${formatMoney(data.target2)}</div>
+          </div>
+          <div class="trade-card sl-card">
+            <div class="trade-label">Stop Loss</div>
+            <div class="trade-val" id="stop-loss">${formatMoney(data.stop_loss)}</div>
+          </div>
+        </div>
+      </section>`;
+  }
+
+  function buildIndicatorNotes(notes){
+    if(!Array.isArray(notes) || notes.length === 0) return "";
+    return `
+      <section class="panel notes-panel" id="notes-panel">
+        <div class="panel-title">Indicator Notes</div>
+        <div class="indicator-notes" id="indicator-notes">
+          ${notes.map(note => `
+            <div class="indicator-note">
+              <div class="indicator-note-title">${note.name}</div>
+              <p>${note.meaning}</p>
+              <p class="state">${note.state}</p>
+              <p>${note.impact}</p>
+            </div>
+          `).join("")}
+        </div>
+      </section>`;
+  }
+
+  function buildStatsSection(data){
+    return `
+      <section class="side-section">
+        <div class="panel-title">Market Stats</div>
+        <div class="stats-grid" id="stats-grid">
+          <div class="stat-card"><div class="stat-label">EMA 9</div><div class="stat-value">${formatMoney(data.ema9)}</div></div>
+          <div class="stat-card"><div class="stat-label">EMA 21</div><div class="stat-value">${formatMoney(data.ema21)}</div></div>
+          <div class="stat-card"><div class="stat-label">VWAP</div><div class="stat-value">${formatMoney(data.vwap)}</div></div>
+          <div class="stat-card"><div class="stat-label">RSI</div><div class="stat-value">${data.rsi}</div></div>
+          <div class="stat-card"><div class="stat-label">ATR</div><div class="stat-value">${formatMoney(data.atr)}</div></div>
+          <div class="stat-card"><div class="stat-label">Rel Volume</div><div class="stat-value">${data.relative_volume}x</div></div>
+          <div class="stat-card"><div class="stat-label">Volume Z</div><div class="stat-value">${data.volume_zscore}</div></div>
+          <div class="stat-card"><div class="stat-label">High</div><div class="stat-value">${formatMoney(data.high)}</div></div>
+          <div class="stat-card"><div class="stat-label">Low</div><div class="stat-value">${formatMoney(data.low)}</div></div>
+          <div class="stat-card"><div class="stat-label">Volume</div><div class="stat-value">${Number(data.volume).toLocaleString("en-IN")}</div></div>
+        </div>
+      </section>`;
+  }
+
+  function buildSnapshotPanel(snapshot){
+    if(!snapshot) return "";
+    const flags = Array.isArray(snapshot.snapshot_flags) ? snapshot.snapshot_flags : [];
+    const position = Math.max(0, Math.min(100, Number(snapshot.day_position_pct || 0)));
+    return `
+      <section class="panel snapshot-panel" id="snapshot-panel">
+        <div class="panel-title">Live Market Snapshot</div>
+        <div class="range-line">
+          <div class="range-values">
+            <span>Aaj ka low <strong>${formatMoney(snapshot.day_low)}</strong></span>
+            <span style="text-align:right;">Aaj ka high <strong>${formatMoney(snapshot.day_high)}</strong></span>
+          </div>
+          <div class="range-track">
+            <span class="range-marker" style="left:${position}%;"></span>
+          </div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-label">Open</div><div class="stat-value">${formatMoney(snapshot.open)}</div></div>
+          <div class="stat-card"><div class="stat-label">Prev. Close</div><div class="stat-value">${formatMoney(snapshot.previous_close)}</div></div>
+          <div class="stat-card"><div class="stat-label">Avg Traded Price</div><div class="stat-value">${formatMoney(snapshot.average_traded_price)}</div></div>
+          <div class="stat-card"><div class="stat-label">Volume</div><div class="stat-value">${snapshot.volume_lakhs} lakhs</div></div>
+        </div>
+        <div class="reason-codes" style="margin-top:12px;">
+          ${flags.map(flag => `<span class="reason-code">${flag}</span>`).join("")}
+        </div>
+      </section>`;
+  }
+
+  function buildDecisionMeta(data){
+    const codes = Array.isArray(data.reason_codes) ? data.reason_codes : [];
+    return `
+      <div class="confidence-row" id="confidence-row">
+        <div class="confidence-pill"><span>Confidence</span><strong>${String(data.confidence || "low").toUpperCase()}</strong></div>
+        <div class="confidence-pill"><span>P(Target)</span><strong>${Math.round(Number(data.prob_hit_target || 0) * 100)}%</strong></div>
+        <div class="confidence-pill"><span>Expected Move</span><strong>${Number(data.expected_move_bps || 0).toFixed(1)} bps</strong></div>
+      </div>
+      <div class="reason-codes" id="reason-codes">
+        ${codes.map(code => `<span class="reason-code">${code}</span>`).join("")}
+      </div>
+      <div class="trade-lock-box" id="trade-lock-box">
+        <span id="trade-lock-text">Koi trade lock nahi hai</span>
+        <button class="lock-btn" type="button" onclick="lockCurrentSignal()">Trade Lock Karo</button>
+      </div>`;
+  }
+
+  function updateDOM(data){
+    if(data.error){
+      document.getElementById("result-area").innerHTML = `<div class="error-box">${data.error}</div>`;
+      return;
+    }
+
+    currentSymbol = data.symbol || currentSymbol;
+    const changeClass = data.price_change >= 0 ? "up" : "down";
+    const changePrefix = data.price_change >= 0 ? "+" : "";
+
+    document.getElementById("result-area").innerHTML = `
+      <div class="refresh-bar">
+        <div class="analysis-status">
+          <span class="analysis-dot" id="analysis-dot"></span>
+          <span class="analysis-text" id="analysis-text">Live analysis chal raha hai</span>
+          <span class="analysis-subtext">Auto-refresh: <strong style="color:#38bdf8" id="countdown">5</strong>s</span>
+        </div>
+        <button class="refresh-btn" type="button" onclick="doRefresh()">Abhi Refresh</button>
+      </div>
+
+      <div class="market-layout">
+        <section class="panel chart-panel">
+          <div class="chart-head">
+            <div class="chart-title-block">
+              <div class="symbol-name">${data.symbol} - NSE - ${data.selected_interval || currentInterval} min candlestick</div>
+              <div class="price-big" id="price">${formatMoney(data.price)}</div>
+              <div class="price-change ${changeClass}" id="price-change">
+                ${changePrefix}${Number(data.price_change).toFixed(2)} (${data.price_change_pct}%)
+              </div>
+              <div class="data-source" id="data-source">
+                Source: ${data.data_source || "Yahoo Finance"} | Last candle: ${data.data_timestamp || "-"} | Signal close: ${formatMoney(data.signal_price)}
+              </div>
+              <div class="data-source" id="data-warning">${data.data_source_warning || ""}</div>
+            </div>
+            <div class="signal-badge ${data.signal_class}" id="signal-badge">${data.signal}</div>
+          </div>
+          <div class="chart-wrap"><canvas id="candle-chart"></canvas></div>
+          <div class="legend">
+            <span class="candle-up">Bull candle</span>
+            <span class="candle-down">Bear candle</span>
+            <span class="ema9">EMA 9</span>
+            <span class="ema21">EMA 21</span>
+            <span class="vwap">VWAP</span>
+          </div>
+        </section>
+
+        <aside class="panel side-panel">
+          <section class="side-section">
+            <div class="panel-title">Final Decision</div>
+            <div class="signal-badge ${data.signal_class}">${data.signal}</div>
+            <div class="reason-box" id="reason">${data.reason}</div>
+            ${buildDecisionMeta(data)}
+          </section>
+          ${buildTradeSection(data)}
+          ${buildStatsSection(data)}
+        </aside>
+      </div>
+      ${buildIndicatorNotes(data.indicator_notes)}
+      ${buildSnapshotPanel(data.market_snapshot)}
+    `;
+
+    latestServerSignal = {
+      signal: data.signal || "AVOID",
+      signalClass: data.signal_class || "avoid",
+      entry: Number(data.entry || 0),
+      target: Number(data.target || 0),
+      target2: Number(data.target2 || 0),
+      stopLoss: Number(data.stop_loss || 0),
+      support: Number(data.support_level || 0),
+      resistance: Number(data.resistance_level || 0)
+    };
+    lastRealPrice = Number(data.price);
+    animatedLivePrice = lastRealPrice;
+    loadLockedTrade();
+    activeSignal = hasOpenLockedTrade(data.price) ? signalFromLockedTrade() : {...latestServerSignal};
+    updateLockBox();
+    renderChart(syncLastCandleWithLivePrice(data.chart_data || [], data.price));
+  }
+
+  window.addEventListener("resize", () => renderChart(chartData));
+
+  {% if price %}
+  chartData = JSON.parse(document.getElementById("initial-chart-data").textContent || "[]");
+  lastRealPrice = Number("{{ price }}");
+  animatedLivePrice = lastRealPrice;
+  loadLockedTrade();
+  if(hasOpenLockedTrade(lastRealPrice)) activeSignal = signalFromLockedTrade();
+  renderChart(syncLastCandleWithLivePrice(chartData, "{{ price }}"));
+  updateLockBox();
+  updateTimestamp();
+  startCountdown();
+  startChartAnimation();
+  {% endif %}
+</script>
+
+</body>
+</html>
